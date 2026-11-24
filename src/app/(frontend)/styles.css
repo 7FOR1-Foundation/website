@@ -34,6 +34,14 @@
     -webkit-touch-callout: none;
     user-select: none;
   }
+  /* The video's play button fills a rounded frame that clips its focus ring, so the frame shows the ring. */
+  .video-frame:has(button:focus-visible) {
+    outline: 3px solid var(--color-brand-500);
+    outline-offset: 3px;
+  }
+  .video-frame button:focus-visible {
+    outline: none;
+  }
   /* On blue and dark backgrounds the brand-blue ring is too faint (WCAG 2.4.11), so use white. */
   .on-dark :focus-visible {
     outline-color: #fff;

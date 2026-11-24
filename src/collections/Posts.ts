@@ -5,6 +5,7 @@ import { readerNotes } from '../fields/readerNotes'
 import { slugField } from '../fields/slug'
 import { emailOnPublish } from '../hooks/emailOnPublish'
 import { revalidateCollection, revalidateOnDelete } from '../hooks/revalidate'
+import { youtubeId } from '../lib/youtube'
 
 const paths = (doc: Record<string, unknown>) => ['/', '/blog', `/blog/${doc.slug}`]
 
@@ -44,6 +45,17 @@ export const Posts: CollectionConfig = {
     },
     { name: 'excerpt', type: 'textarea', required: true, maxLength: 280 },
     { name: 'coverImage', type: 'upload', relationTo: 'media' },
+    {
+      name: 'videoUrl',
+      label: 'Video link',
+      type: 'text',
+      admin: {
+        description:
+          'Optional. Paste the YouTube link of a podcast episode or video, e.g. https://www.youtube.com/watch?v=… or https://youtu.be/…. It plays at the top of the post, in place of the cover image. Keep the cover image for blog cards and link previews.',
+      },
+      validate: (value: string | null | undefined) =>
+        !value || youtubeId(value) ? true : 'Paste a YouTube video link, e.g. https://www.youtube.com/watch?v=… or https://youtu.be/…',
+    },
     { name: 'body', type: 'richText' },
     {
       name: 'authors',

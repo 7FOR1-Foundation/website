@@ -543,6 +543,10 @@ export interface Post {
   publishedAt?: string | null;
   excerpt: string;
   coverImage?: (number | null) | Media;
+  /**
+   * Optional. Paste the YouTube link of a podcast episode or video, e.g. https://www.youtube.com/watch?v=… or https://youtu.be/…. It plays at the top of the post, in place of the cover image. Keep the cover image for blog cards and link previews.
+   */
+  videoUrl?: string | null;
   body?: {
     root: {
       type: string;
@@ -1041,6 +1045,7 @@ export interface PostsSelect<T extends boolean = true> {
   publishedAt?: T;
   excerpt?: T;
   coverImage?: T;
+  videoUrl?: T;
   body?: T;
   authors?: T;
   readerNote?: T;

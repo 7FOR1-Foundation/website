@@ -6,7 +6,9 @@ import { notFound } from 'next/navigation'
 
 import { formatPostDate } from '@/components/PostCard'
 import { Byline, ORGANISATION_NAME, PostFooterNotes, postAuthors } from '@/components/PostAuthors'
+import { VideoPlayer } from '@/components/VideoPlayer'
 import { asMedia, payloadClient } from '@/lib/payload'
+import { youtubeId, youtubeStart, youtubeThumbnail, youtubeWatchUrl } from '@/lib/youtube'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -43,6 +45,7 @@ export default async function PostPage({ params }: Props) {
   const cover = asMedia(post.coverImage)
   const date = formatPostDate(post.publishedAt)
   const authors = postAuthors(post)
+  const videoId = youtubeId(post.videoUrl)
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
   // Tells search engines who wrote the article and their expertise.
   const articleData = {
@@ -54,6 +57,20 @@ export default async function PostPage({ params }: Props) {
     dateModified: post.updatedAt,
     ...(cover?.url ? { image: new URL(cover.url, siteUrl).toString() } : {}),
     url: new URL(`/blog/${post.slug}`, siteUrl).toString(),
+    // Lets search engines show the episode as a video result.
+    ...(videoId
+      ? {
+          video: {
+            '@type': 'VideoObject',
+            name: post.title,
+            description: post.excerpt,
+            thumbnailUrl: youtubeThumbnail(videoId),
+            uploadDate: post.publishedAt ?? post.updatedAt,
+            embedUrl: `https://www.youtube.com/embed/${videoId}`,
+            url: youtubeWatchUrl(videoId),
+          },
+        }
+      : {}),
     author: authors.length
       ? authors.map((author) => ({
           '@type': 'Person',
@@ -94,7 +111,9 @@ export default async function PostPage({ params }: Props) {
         </p>
         <p className="mt-6 text-lg leading-8">{post.excerpt}</p>
       </header>
-      {cover?.url ? (
+      {videoId ? (
+        <VideoPlayer id={videoId} start={youtubeStart(post.videoUrl)} title={post.title} />
+      ) : cover?.url ? (
         <div className="relative mt-10 aspect-[16/9] max-w-4xl overflow-hidden rounded-xl bg-brand-100">
           <Image src={cover.url} alt={cover.alt} fill priority sizes="(min-width: 1024px) 896px, 100vw" className="object-cover" />
         </div>
