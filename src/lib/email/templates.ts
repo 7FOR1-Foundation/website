@@ -146,20 +146,22 @@ ${button(form.adminUrl, 'Open in the admin')}`,
   return { subject, html, text }
 }
 
-/** To the sender: a short thank-you that says what happens next. */
-export function thankYouEmail(form: { name: string; intro: string; next: string; siteUrl: string; logoUrl?: string | null }) {
+/**
+ * To the sender: a short thank-you that says what happens next. It repeats nothing
+ * typed in the form, so spammers can't use it to send their own text to strangers.
+ */
+export function thankYouEmail(form: { intro: string; next: string; siteUrl: string; logoUrl?: string | null }) {
   const subject = 'Thank you for getting in touch with 7FOR1'
-  const firstName = form.name.trim().split(/\s+/)[0]
   const html = layout({
     title: subject,
     preheader: form.next,
     siteUrl: form.siteUrl,
     logoUrl: form.logoUrl,
-    body: `${heading(`Thank you, ${firstName}`)}
+    body: `${heading('Thank you')}
 <p style="margin:0 0 12px;">${escapeHtml(form.intro)}</p>
 <p style="margin:0 0 12px;">${escapeHtml(form.next)}</p>
 <p style="margin:0;">With thanks,<br>The Seven For One Association (7FOR1) team</p>`,
   })
-  const text = `Thank you, ${firstName}\n\n${form.intro}\n\n${form.next}\n\nWith thanks,\nThe Seven For One Association (7FOR1) team\n${form.siteUrl}`
+  const text = `Thank you\n\n${form.intro}\n\n${form.next}\n\nWith thanks,\nThe Seven For One Association (7FOR1) team\n${form.siteUrl}`
   return { subject, html, text }
 }

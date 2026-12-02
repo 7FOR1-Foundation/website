@@ -47,11 +47,31 @@ const text = (values: FormValues, key: string) =>
 const list = (values: FormValues, key: string) =>
   Array.isArray(values[key]) ? (values[key] as string[]) : []
 
-/** Bots fill the hidden "website" field, or send the form within seconds of loading it. */
+/** A full link. Nobody's name or donation amount contains one. */
+const LINK = /:\/\/|\bwww\./i
+/** A bare web or email address, which a person could type in the wrong box by mistake. */
+const ADDRESS =
+  /@|\b[a-z0-9-]+\.(?:com|org|net|info|biz|io|co|ru|xyz|top|shop|site|online|link|click)\b/i
+
+/** When the form first appeared, set by the browser. 0 when it is missing or not a number. */
+const startedAt = (values: FormValues) => {
+  const started = Number(text(values, 'startedAt'))
+  return Number.isFinite(started) && started > 0 ? started : 0
+}
+
+/** The page sets a start time with JavaScript; scripts that post straight to the form don't. */
+export const hasStartTime = (values: FormValues) => startedAt(values) > 0
+
+/**
+ * Bots fill the hidden "website" field, put links in the name or amount, or send
+ * the form within seconds of loading it. A negative time means the visitor's
+ * clock runs ahead of ours, not that they are a bot.
+ */
 export const looksLikeABot = (values: FormValues) => {
   if (text(values, 'website')) return true
-  const started = Number(text(values, 'startedAt'))
-  return Number.isFinite(started) && started > 0 && Date.now() - started < 3000
+  if (LINK.test(text(values, 'name')) || LINK.test(text(values, 'amount'))) return true
+  const elapsed = Date.now() - startedAt(values)
+  return elapsed >= 0 && elapsed < 3000
 }
 
 type Check = { errors: Record<string, string>; data: Partial<Message> }
@@ -71,6 +91,7 @@ const commonChecks = (
   const message = text(values, 'message')
   if (!name) errors.name = 'Enter your name.'
   else if (name.length > 100) errors.name = 'Your name must be 100 characters or fewer.'
+  else if (ADDRESS.test(name)) errors.name = 'Enter your name without a web or email address.'
   if (!EMAIL.test(email) || email.length > 254)
     errors.email = 'Enter a valid email address, like name@example.com.'
   if (phone && !/^[+\d\s().-]{6,25}$/.test(phone))
@@ -154,6 +175,7 @@ export function checkDonation(values: FormValues, campaigns: string[]): Check {
   if (!campaigns.includes(campaign) && campaign !== GENERAL_DONATION)
     errors.campaign = 'Choose what you’d like to support.'
   if (amount.length > 60) errors.amount = 'Please keep this short, e.g. “50,000 FCFA”.'
+  else if (ADDRESS.test(amount)) errors.amount = 'Enter an amount only, e.g. “50,000 FCFA”.'
   return {
     errors: inOrder(errors, ['name', 'email', 'phone', 'campaign', 'amount', 'message', 'consent']),
     data: {
@@ -234,7 +256,6 @@ export async function saveAndNotify(payload: Payload, type: MessageType, data: P
   }
   try {
     const thank = thankYouEmail({
-      name: message.name,
       ...thanks[type],
       siteUrl: site,
       logoUrl: logo,

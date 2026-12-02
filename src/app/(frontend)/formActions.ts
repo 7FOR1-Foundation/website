@@ -9,11 +9,12 @@ import {
   checkVolunteer,
   type FormState,
   type FormValues,
+  hasStartTime,
   looksLikeABot,
   readForm,
   saveAndNotify,
 } from '@/lib/forms/submit'
-import { getAboutPage, getDonatePage, payloadClient } from '@/lib/payload'
+import { getAboutPage, getDonatePage, getSiteSettings, payloadClient } from '@/lib/payload'
 
 // Simple in-memory limit per IP, like the newsletter form: enough to slow bots down.
 const recent = new Map<string, number[]>()
@@ -47,6 +48,14 @@ async function handle(
 ): Promise<FormState> {
   // Quietly "succeed" for bots, so they learn nothing.
   if (looksLikeABot(values)) return { status: 'success', message: SENT[type] }
+  if (!hasStartTime(values)) {
+    const { email } = await getSiteSettings()
+    return {
+      status: 'error',
+      message: `We couldn’t send your form. Please turn on JavaScript and try again, or email us at ${email}.`,
+      values,
+    }
+  }
   const { errors, data } = check(values)
   if (Object.keys(errors).length) {
     const count = Object.keys(errors).length
